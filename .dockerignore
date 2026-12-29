@@ -1,0 +1,12 @@
+**
+!pyproject.toml
+!README.md
+!unchosen/
+!unchosen/*.py
+!unchosen/migrations/
+!unchosen/migrations/*.sql
+!unchosen/static/
+!unchosen/static/*
+!skills/
+!skills/unchosen/
+!skills/unchosen/SKILL.md

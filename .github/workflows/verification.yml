@@ -1,0 +1,75 @@
+name: Verify Unchosen
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip wheel --no-deps --wheel-dir dist .
+      - run: python -m pip install dist/*.whl
+      - run: python -m unittest -v
+      - name: Check installed package outside the checkout
+        working-directory: ${{ runner.temp }}
+        env:
+          UNCHOSEN_DATA: ${{ runner.temp }}/unchosen-data
+        run: |
+          unchosen --version
+          python -I -c "from unchosen import database; database.setup()"
+          printf '%s\n' '{"jsonrpc":"2.0","method":"tools/list","id":1}' | unchosen-mcp
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: disposable
+          POSTGRES_DB: unchosen_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d unchosen_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      UNCHOSEN_TEST_POSTGRES: postgresql://test:disposable@127.0.0.1:5432/unchosen_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install '.[postgres]'
+      - run: python -m unittest tests.test_storage -v
+      - name: Verify transfer and restore in isolated test databases
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_CONTAINER" createdb -U test restored
+          docker exec "$PG_CONTAINER" createdb -U test transferred
+          docker exec "$PG_CONTAINER" pg_dump -U test -Fc unchosen_test > "$RUNNER_TEMP/backup.dump"
+          docker exec -i "$PG_CONTAINER" pg_restore -U test -d restored --exit-on-error < "$RUNNER_TEMP/backup.dump"
+          python -m tests.postgres_recovery
+
+  deployment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: docker build -t unchosen:test .
+      - run: python -m tests.deployment_smoke

@@ -1,0 +1,2 @@
+include Dockerfile .dockerignore
+include tests/__init__.py tests/test_*.py tests/deployment_smoke.py tests/postgres_recovery.py

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unchosen</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-api-origin="__API_ORIGIN__">
+  <nav class="topbar" aria-label="Project views">
+    <a class="brand" id="home" href="#board"><span class="mark" aria-hidden="true"></span>Unchosen</a>
+    <a href="#board" id="board">Board</a>
+    <a href="#issues" id="issues">Issues</a>
+    <a href="#reviews" id="reviews" title="Required reviews and requested changes">Reviews due <span id="count"></span></a>
+    <a href="#agents" id="agents">Agents</a>
+    <span id="sync" role="status" hidden></span>
+    <button class="primary" id="new">＋ New issue</button>
+  </nav>
+  <div class="workspace">
+    <nav class="sidebar" aria-label="Projects">
+      <label class="workspace-label">Workspace<select id="workspace-picker"></select></label>
+      <button id="members" hidden>Manage members</button>
+      <div class="row"><h2>Projects</h2>
+        <button id="new-project" aria-label="New project" title="New project">＋</button>
+      </div>
+      <div id="projects"></div>
+    </nav>
+    <div class="content">
+      <div role="alert" id="error" hidden></div>
+      <main id="main" aria-live="polite">Loading issues…</main>
+    </div>
+  </div>
+  <dialog id="member-editor">
+    <form id="member-form">
+      <div class="row"><h2>Workspace members</h2><button type="button" id="cancel-members" aria-label="Close">×</button></div>
+      <div id="member-list"></div>
+      <label>Identity<input name="actor" maxlength="80" required></label>
+      <label>Role<select name="role" id="role">
+        <option value="viewer">Viewer</option><option value="contributor">Contributor</option>
+        <option value="reviewer">Reviewer</option><option value="agent">Agent</option>
+        <option value="admin">Admin</option>
+      </select></label>
+      <fieldset id="grants"><legend>Projects</legend><div id="grant-list"></div></fieldset>
+      <p role="alert" id="member-message"></p>
+      <button class="primary">Save access</button>
+    </form>
+    <section id="credentials" hidden>
+      <h3>Agent credentials</h3>
+      <div id="credential-list"></div>
+      <label>Agent<select id="credential-agent"></select></label>
+      <label>Expires in days (optional)<input id="credential-days" type="number" min="1" max="365"></label>
+      <button id="issue-credential" type="button">Create token</button>
+      <p id="credential-error" role="alert"></p>
+      <div id="token-result" hidden>
+        <label>Copy this token now. It’s shown once.<input id="token-value" readonly></label>
+      </div>
+    </section>
+  </dialog>
+  <dialog id="workspace-editor">
+    <form id="workspace-form">
+      <div class="row"><h2>New workspace</h2><button type="button" id="cancel-workspace" aria-label="Close">×</button></div>
+      <label>Workspace name<input required name="name" maxlength="80" autofocus></label>
+      <p role="alert" id="workspace-message"></p>
+      <button class="primary">Create workspace</button>
+    </form>
+  </dialog>
+  <dialog id="project-editor">
+    <form id="project-form">
+      <div class="row"><h2>New project</h2><button type="button" id="cancel-project" aria-label="Close">×</button></div>
+      <label>Project name<input required name="name" maxlength="80" autofocus></label>
+      <label>Issue key prefix<input required name="code" maxlength="10" pattern="[A-Za-z][A-Za-z0-9]{0,9}" placeholder="ENG" title="Start with a letter. Use up to 10 letters or digits."></label>
+      <label>Description (optional)<textarea name="description" maxlength="2000"></textarea></label>
+      <p role="alert" id="project-message"></p>
+      <button class="primary">Create project</button>
+    </form>
+  </dialog>
+  <dialog id="editor">
+    <form id="form">
+      <div class="row"><h2>New issue</h2><button type="button" id="cancel" aria-label="Close">×</button></div>
+      <label>Project<select id="issue-project" required></select></label>
+      <label>Title<input required name="title" maxlength="180" autofocus></label>
+      <label>Description<textarea required name="description" maxlength="2000"></textarea></label>
+      <label>Starting status<select name="status"><option>Ready</option><option>Backlog</option></select></label>
+      <label>Priority<select name="priority"><option>Normal</option><option>Low</option><option>High</option><option>Urgent</option></select></label>
+      <label>Assigned agent<input name="assignee" maxlength="80"></label>
+      <label>Acceptance criteria<textarea name="acceptance_criteria" maxlength="2000"></textarea></label>
+      <p role="alert" id="message"></p>
+      <button class="primary">Create issue</button>
+    </form>
+  </dialog>
+  <dialog id="issue-editor">
+    <form id="issue-form">
+      <div class="row"><h2>Edit issue</h2><button type="button" id="cancel-edit" aria-label="Close">×</button></div>
+      <label>Title<input name="title" required maxlength="180"></label>
+      <label>Description<textarea name="description" required maxlength="2000"></textarea></label>
+      <label>Status<select id="issue-status" name="status"></select></label>
+      <label>Priority<select name="priority"><option>Normal</option><option>Low</option><option>High</option><option>Urgent</option></select></label>
+      <label>Assigned agent<input name="assignee" maxlength="80"></label>
+      <label>Acceptance criteria<textarea name="acceptance_criteria" maxlength="2000"></textarea></label>
+      <label>Reason for change<textarea name="reason" maxlength="2000" required></textarea></label>
+      <p role="alert" id="edit-message"></p>
+      <button class="primary">Save changes</button>
+    </form>
+  </dialog>
+  <dialog id="dependency-editor">
+    <form id="dependency-form">
+      <div class="row"><h2>Blocking dependency</h2><button type="button" id="cancel-dependency" aria-label="Close">×</button></div>
+      <label>Issue<select id="blocker" required></select></label>
+      <label>Reason<textarea name="reason" maxlength="2000" required></textarea></label>
+      <p role="alert" id="dependency-message"></p>
+      <button class="primary">Save dependency</button>
+    </form>
+  </dialog>
+  <dialog id="compare-editor" aria-label="Compare alternatives">
+    <div class="row"><h2>Compare alternatives</h2><button type="button" id="close-compare" aria-label="Close">×</button></div>
+    <div id="compare-options"></div>
+  </dialog>
+  <dialog id="drawer" aria-label="Decision details"></dialog>
+</body>
+</html>
