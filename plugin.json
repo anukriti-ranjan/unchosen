@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "unchosen",
+  "version": "0.1.0",
+  "description": "Record why a coding agent chose one approach over another. Keep decisions in your repository or use Unchosen to review them live and hand work to another agent.",
+  "author": {
+    "name": "Anukriti Ranjan"
+  },
+  "repository": "https://github.com/anukriti-ranjan/unchosen",
+  "keywords": ["coding-agents", "decision-records", "code-review", "handoffs"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Unchosen",
+        "shortDescription": "Review coding decisions and handoffs",
+        "longDescription": "Start with a decision record in your repository. Connect Unchosen when you want to review choices during a run, request changes or let another agent pick up the work.",
+        "developerName": "Anukriti Ranjan",
+        "category": "Developer Tools",
+        "defaultPrompt": [
+          "Record the trade-off we just made in this repository.",
+          "Show me what the last agent decided on this issue.",
+          "Set up Unchosen for this project."
+        ]
+      }
+    }
+  }
+}

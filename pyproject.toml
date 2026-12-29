@@ -25,3 +25,4 @@ unchosen = ["migrations/*.sql", "static/*.html", "static/*.js", "static/*.css"]
 
 [tool.setuptools.data-files]
 "share/unchosen/skills/unchosen" = ["skills/unchosen/SKILL.md"]
+"share/unchosen/skills/unchosen-decision-record" = ["skills/unchosen-decision-record/SKILL.md"]

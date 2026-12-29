@@ -1,16 +1,59 @@
 # Unchosen
 
-**Review an agent’s decisions while it works. Hand the same task to another agent with the reasons intact.**
+**See what your coding agent chose, what it ruled out and why.**
 
-Unchosen is a local web app and MCP server for developers working across coding sessions. Agents record the choices that affect behavior, alternatives they considered and evidence from their work. You can inspect those records, request changes and see who is working on each issue.
+Unchosen is one plugin for recording and reviewing engineering decisions. Start with a Markdown record in your repository. Connect the local web app and MCP server when you want to review decisions as agents work, request changes or hand a task to another session.
 
-Imagine Codex chooses a five-minute lease for a background job. Two minutes would recover abandoned work faster, but a slow test could cause another worker to take over too soon. When Hermes picks up the task, it can see that trade-off before changing the timeout. You can review the choice without reading either agent’s conversation.
+![Unchosen’s decision graph shows a selected option in purple, a discarded alternative and the reason for the choice in the inspector.](assets/unchosen-decision-graph.png)
+
+*While building Unchosen, Codex considered connecting every consecutive decision in the graph. It chose to link only recorded relationships so readers could distinguish a dependency from the order of events.*
 
 - **Review** a decision in the graph. Compare alternatives, open linked tests and leave feedback while the run is active.
 - **Hand off** an issue with the current plan, previous worker, rationale and next step. The successor gets a fresh run ID and can fetch the full history when needed.
 - **Collaborate** across sessions. Give each agent its own identity and issue. The board shows active owners, blockers and reviews due. A claim prevents two agents from taking the same issue at once.
 
-## Try it locally
+## Install the Unchosen plugin
+
+The plugin installs both skills. You can use the first immediately. The second guides your agent through connecting to the tracker when you ask for live review or a handoff.
+
+| Ask your agent | Skill | What you get |
+| --- | --- | --- |
+| “Record the trade-off we just made and link the test that verifies it.” | [`unchosen-decision-record`](skills/unchosen-decision-record/SKILL.md) | A decision in your existing tracker or a Markdown file. No server required. |
+| “Set up Unchosen for this project.” | [`unchosen`](skills/unchosen/SKILL.md) | A connection to the local tracker for live review, task ownership and handoffs. The agent checks for an existing connection first. |
+
+### Codex CLI
+
+Register the repository as a marketplace once, then install Unchosen. Start a fresh session and try one of the prompts above.
+
+```sh
+codex plugin marketplace add anukriti-ranjan/unchosen
+codex plugin add unchosen@unchosen
+```
+
+For a local checkout, use `codex plugin marketplace add .` from the repository root in place of the first command. In the IDE extension, install the skills directly as shown below. [Codex plugin availability](https://learn.chatgpt.com/docs/plugins)
+
+### Hermes
+
+```sh
+hermes plugins install anukriti-ranjan/unchosen --enable
+```
+
+Hermes lists the skills under the plugin name. You can also install the standalone skill alone with `hermes skills install anukriti-ranjan/unchosen/skills/unchosen-decision-record`.
+
+### Install just the skills
+
+From a checkout, copy the skill folders into your client's skill directory. For Codex, use the following commands. Copy only `unchosen-decision-record` if you just want local records.
+
+```sh
+mkdir -p ~/.codex/skills
+cp -R skills/unchosen skills/unchosen-decision-record ~/.codex/skills/
+```
+
+If you previously installed the standalone skill as `decision-record`, replace that copy of the Unchosen skill with `unchosen-decision-record`. The `unchosen` skill keeps its existing name.
+
+Once connected, ask **“Continue INV-1”** to resume work or **“What did the last agent decide on INV-1?”** for a read-only review. Substitute your own issue key. If the client needs an explicit skill name, select it from the skill picker. Codex CLI 0.176.0 and later hide skill descriptions by default. To include them in the initial skill list, set `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml` and restart Codex. [Codex skill discovery](https://learn.chatgpt.com/docs/build-skills)
+
+## Run the local app
 
 Use Python 3.12 or 3.13 with SQLite and pip. From a checkout of this repository, run
 
@@ -26,7 +69,7 @@ Open the printed web URL, normally [http://127.0.0.1:3000/](http://127.0.0.1:300
 
 ### Connect two agents
 
-Install the [Unchosen skill](skills/unchosen/SKILL.md) in each client’s skill directory or give the agent the file explicitly. Configure the MCP server in both clients. This example uses a client with `mcpServers` configuration. Substitute absolute paths and use the same data directory as the web app.
+Use the Unchosen plugin or the [Unchosen skill](skills/unchosen/SKILL.md) in both clients. Configure the MCP server in each client. This example uses a client with `mcpServers` configuration. Substitute absolute paths and use the same data directory as the web app.
 
 ```json
 {
@@ -51,9 +94,21 @@ Try these prompts in separate sessions.
 
 Use the same code checkout for a sequential handoff. For simultaneous work, use separate worktrees and distinct issues. Unchosen coordinates issue ownership. Your Git workflow handles code integration.
 
-### What we’ve checked
+### A Codex-to-Hermes handoff
 
-In three local MCP replays, a second worker retrieved the selected option, rationale and alternatives after the first released the issue. The compact responses used 1,589–1,881 bytes compared with 4,143–4,392 bytes for full histories. These were scripted checks of retrieval. In a separate inventory example, Codex recorded two decisions and four passing tests. A client using the Hermes identity retrieved both decisions. We have yet to measure live agent performance or token use.
+Codex built a CSV importer and recorded two decisions. Process rows in file order and reject the entire file if two rows disagree about the same revision. Hermes picked up the task and added a preview. It cited both decisions, explained why it chose in-memory simulation over transaction rollback and attached the test results.
+
+We ran Hermes with DeepSeek Flash in two fresh sessions using identical copies of the importer and the same task. One received a short handoff note. The other received that note plus the Unchosen skill and decision history. We compared each preview with the original importer for output, errors, exit code and database changes across six cases.
+
+| Result | Ordinary handoff | With Unchosen |
+| --- | ---: | ---: |
+| Unit tests passed | 8/8 | 8/8 |
+| Cases matching import behavior and preserving the database | 6/6 | 6/6 |
+| Elapsed time including setup | 102.6 s | 106.4 s |
+| API calls | 8 | 18 |
+| Hermes estimated cost | $0.0073 | $0.0124 |
+
+Both implementations preserved the original behavior. The Unchosen run cost more and left a reviewable record of the handoff. This single comparison measures neither reviewer time saved nor performance across many agents.
 
 ## Using the web app
 
@@ -83,7 +138,7 @@ To use an existing checkout's data with the installed command, stop the old serv
 | REST JSON | Use the API URL and agent credentials below. Custom clients can discover work and record progress. |
 | MCP Streamable HTTP | Connect to `/mcp` with the same agent credentials. The server supports JSON responses and tool discovery. |
 | MCP stdio | Run `unchosen-mcp` locally with a stable `UNCHOSEN_AGENT` and the same `UNCHOSEN_DATA`. It can run independently of the HTTP server. |
-| Agent skill | Install [the Unchosen skill](skills/unchosen/SKILL.md) in your agent's skill directory and configure MCP or REST separately. |
+| Agent plugin | Install [Unchosen](#install-the-unchosen-plugin) for both skills. Live review and handoffs use MCP or REST. |
 | Terminal review | Run `python -m unchosen.review 1` with a global issue ID. Use `--help` for review arguments. |
 | Private authentication gateway | Use an HTTPS gateway with verified human and agent identities. See Private hosting below. |
 
@@ -101,11 +156,9 @@ curl -fsS -H "Authorization: Bearer $UNCHOSEN_TOKEN" \
 
 For MCP over HTTP, configure the URL and headers above in the client's secret settings. Use `initialize`, `notifications/initialized`, `tools/list` and `tools/call` over JSON-RPC. Supported protocol versions are `2025-11-25`, `2025-06-18` and `2025-03-26`. Tool results contain JSON text in `content[0].text`. Check `isError` before using the result.
 
-For Codex, install the skill and register the local server from the checkout in a second terminal. A virtual environment installation also includes it under `.venv/share/unchosen/skills/unchosen`.
+For Codex, register the local server from the checkout in a second terminal. A virtual environment installation also includes both skills under `.venv/share/unchosen/skills/`.
 
 ```sh
-mkdir -p ~/.codex/skills
-cp -R skills/unchosen ~/.codex/skills/
 codex mcp add unchosen --env UNCHOSEN_AGENT=Codex --env UNCHOSEN_DATA="$PWD/.unchosen" --env UNCHOSEN_ALLOW_SETUP=1 -- "$PWD/.venv/bin/unchosen-mcp"
 ```
 

@@ -1,2 +1,3 @@
 include Dockerfile .dockerignore
+include plugin.json .claude-plugin/marketplace.json
 include tests/__init__.py tests/test_*.py tests/deployment_smoke.py tests/postgres_recovery.py
