@@ -304,6 +304,30 @@ class Workflow(unittest.TestCase):
         self.assertEqual(detail["review_state"], "Approved")
         self.assertEqual(detail["reviews"][0]["reason"], "Verified")
 
+    def test_alternative_timing_round_trip(self):
+        run = self.call("claim_issue")["run"]
+        plan = self.call("record_plan", run=run, previous=None, selected="Local", rationale="Test")["id"]
+        body = dict(run=run, plan=plan, title="Storage", selected="SQLite", rationale="Local",
+                    alternatives=[dict(label="Files", disposition="discarded", reason="No transactions"),
+                                  dict(label="Server", retrospective=False),
+                                  dict(label="Snapshot", retrospective=True)])
+        path = "/v1/projects/1/issues/1"
+        decision = self.request("POST", path + "/decisions", body, agent=True)["id"]
+        self.request("POST", path + "/decisions", dict(body, alternatives=[dict(label="Bad", retrospective=0)]),
+                     agent=True, expected=422)
+        detail = self.request("GET", path + f"/decisions/{decision}")
+        self.assertEqual([a["retrospective"] for a in detail["alternatives"]], [None, None, False, True])
+        context = self.call("get_context")["decisions"][0]["alternatives"]
+        self.assertEqual([a["retrospective"] for a in context], [None, False])
+        graph = self.request("GET", path + "/graph")
+        self.assertEqual([n["retrospective"] for n in graph["nodes"] if n["record"] == decision
+                          and n["kind"] == "alternative"], [None, None, False, True])
+        export = self.request("GET", path + "/export?format=markdown")["markdown"]
+        for label in ("timing unknown", "agent reports considering it at the time", "retrospective"):
+            self.assertIn(label, export)
+        self.call("record_decision", run=run, plan=plan, title="Replay", rationale="Test",
+                  alternatives=detail["alternatives"], selected_alternative_id=detail["selected_alternative_id"])
+
     def test_project_scope_across_rest_and_mcp(self):
         project = self.request("POST", "/v1/projects", dict(name="Engineering", code="eng"))
         self.request("POST", "/v1/workspaces/1/members", dict(
@@ -334,7 +358,8 @@ class Workflow(unittest.TestCase):
             db.execute("INSERT INTO issues(id,title,description) VALUES (9,'Old','History')")
             db.execute("INSERT INTO runs VALUES ('run',9,'Agent','2026-01-01',NULL)")
             tracker.save_event(db, 9, "run", "record_plan", "Agent", "2026-01-01",
-                               dict(revision=1, previous=None, selected="Plan", rationale="Test", alternatives=[]),
+                               dict(revision=1, previous=None, selected="Plan", rationale="Test",
+                                    alternatives=[dict(label="Later", retrospective=True), dict(label="Older")]),
                                event_id=1)
         db.close()
         tracker.setup()
@@ -342,6 +367,7 @@ class Workflow(unittest.TestCase):
         issue = execute("get_issue", dict(issue=9, project_id=1), "Agent")
         self.assertEqual(issue["key"], "UNC-9")
         self.assertEqual(issue["records"][0]["selected"], "Plan")
+        self.assertEqual([a["retrospective"] for a in issue["records"][0]["alternatives"]], [None, True, None])
         self.assertEqual(issue["runs"][0]["id"], "run")
         self.assertIsNotNone(issue["runs"][0]["lease_expires_at"])
 

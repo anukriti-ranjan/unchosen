@@ -235,7 +235,9 @@ Reads are available to reviewers and agents. Agent writes require the active wor
 }
 ```
 
-Use `discarded` with a reason for an explicitly rejected option. Mark retrospective alternatives with `retrospective: true`. Record only reported choices. A single option is valid.
+Use `discarded` with a reason for an explicitly rejected option. Record only reported choices. A single option is valid.
+
+Each alternative has an optional `retrospective` flag. Use `false` when the agent reports weighing the option at decision time, `true` when it was raised later, and omit the flag or send `null` when timing is unknown. The API returns `null` for unknown timing. The timestamp records when Unchosen received the report. For databases and transfers through schema 10, an old `false` could mean an omitted flag. Schema 11 treats those values as unknown and preserves explicit retrospective reports.
 
 REST errors include an `error` message. Check credentials on 401, roles or origins on 403, and project and record IDs on 404. On 409, reread the issue before retrying. Invalid input returns 400 or 422. Each HTTP response carries `X-Request-ID`. For retryable writes, send a unique `Idempotency-Key` header or the MCP argument `idempotency_key`. Reuse it only for the same operation and body. A changed request with the same key returns 409. Token issuance is excluded because secrets are returned once. See `GET /openapi.json` for the OpenAPI 3.1 contract.
 

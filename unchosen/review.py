@@ -3,6 +3,7 @@ import argparse
 
 from .auth import require_local
 from .database import setup
+from .exports import option_timing
 from .service import Problem, execute
 
 
@@ -40,7 +41,10 @@ def main():
             for option in record["alternatives"]:
                 if option["disposition"] == "selected":
                     continue
-                print(f'  {option["disposition"].title()} · {option["label"]} — {option["reason"]}')
+                notes = option["reason"] or option["trade_offs"] or ""
+                print(f'  {option["disposition"].title()} · {option["label"]} · {option_timing(option)}')
+                if notes:
+                    print(f'  {notes}')
             if len(record["alternatives"]) == 1:
                 print("  Alternatives · none reported")
             if record.get("review_required"):

@@ -6,6 +6,14 @@ def safe(value):
     return escape(str(value), quote=False).replace("\n", " ").replace("\r", " ")
 
 
+def option_timing(option):
+    if option["retrospective"] is True:
+        return "retrospective"
+    if option["retrospective"] is False:
+        return "agent reports considering it at the time"
+    return "timing unknown"
+
+
 def markdown(item):
     lines = [f"# {item['key']} · {safe(item['title'])}", "", safe(item["description"]), "",
              f"**Status** {item['status']} · **Priority** {item['priority']}",
@@ -20,8 +28,8 @@ def markdown(item):
             lines.extend([safe(record.get("title", record["selected"])), "", safe(record["rationale"]), ""])
             for option in record["alternatives"]:
                 label = option["disposition"]
-                if option["retrospective"]:
-                    label += " · retrospective"
+                if label != "selected" or option["retrospective"] is not None:
+                    label += " · " + option_timing(option)
                 notes = " · ".join(safe(option[k]) for k in ("description", "trade_offs", "reason") if option[k])
                 lines.append(f"- **{label}** {safe(option['label'])}" + (" · " + notes if notes else ""))
                 for name, value in option["dimensions"].items():

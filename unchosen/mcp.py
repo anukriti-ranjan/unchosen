@@ -26,7 +26,8 @@ FIELDS = {
         "properties": {
             "id": {"type":"string"}, "label": {"type":"string"}, "reason": {"type":"string"},
             "description": {"type":"string"}, "trade_offs": {"type":"string"},
-            "retrospective": {"type":"boolean"},
+            "retrospective": {"type": ["boolean", "null"],
+                              "description": "True if added later, false if reported as weighed at decision time. Omit or use null when unknown. This is the agent's account."},
             "dimensions": {"type": "object", "maxProperties": 12, "additionalProperties": {"type": "string"}},
             "disposition": {"enum":["selected","discarded","considered"]}
         }}},
@@ -100,7 +101,7 @@ def dispatch(method, params, actor, *, trusted=True, local_setup=False):
     if method == "initialize":
         version = params.get("protocolVersion")
         return {"protocolVersion": version if version in PROTOCOLS else PROTOCOLS[0],
-                "capabilities": {"tools": {}}, "serverInfo": {"name": "unchosen", "version": "0.1.7"}}
+                "capabilities": {"tools": {}}, "serverInfo": {"name": "unchosen", "version": "0.1.8"}}
     if method == "ping":
         return {}
     if method == "tools/list":

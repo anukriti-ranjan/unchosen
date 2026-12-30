@@ -100,9 +100,9 @@ def choice(args):
             raise Problem("Invalid disposition")
         if chosen is not None and (key == chosen) != (disposition == "selected"):
             raise Problem("Selected alternative and disposition disagree")
-        retrospective = option.get("retrospective", False)
-        if type(retrospective) is not bool:
-            raise Problem("retrospective must be boolean")
+        retrospective = option.get("retrospective")
+        if retrospective is not None and type(retrospective) is not bool:
+            raise Problem("retrospective must be boolean or null")
         reason = optional(option, "reason")
         if disposition == "discarded" and not reason:
             raise Problem("Discarded alternatives require a reason")

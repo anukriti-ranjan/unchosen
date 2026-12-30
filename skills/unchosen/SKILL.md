@@ -31,7 +31,8 @@ For authorized work, call `claim_issue` and retain the returned `run`. Include a
 
 1. Use `record_plan` with `selected`, `rationale` and `previous` (null for the first plan, otherwise the latest plan ID). Revise only when the approach changes.
 2. Use `record_decision` with the active `plan`, a specific `title`, `rationale` and the selected option. Include context, impact and origin when known. Origin can be `human_specified`, `human_delegated`, `agent_inferred` or `agent_proposed`.
-3. For one reported option use `selected`. For multiple options use `alternatives` with distinct string IDs and `selected_alternative_id`. Use `considered` for an open option and `discarded` with a reason for a rejected one. Mark later reconstructions with `retrospective: true`. Use matching `dimensions` keys for comparable observations.
+3. For one reported option use `selected`. For multiple options use `alternatives` with distinct string IDs and `selected_alternative_id`. Use `considered` for an open option and `discarded` with a reason for a rejected one. Use matching `dimensions` keys for comparable observations.
+4. For each alternative, set `retrospective: false` only if you actually weighed it before making the choice. Use `true` for an option raised later. Omit the flag when the timing is unknown, especially when inheriting someone else's work. Record the decision before editing when possible. A timestamp dates the report.
 
 For example, add the scope and run IDs to this decision body and substitute the actual plan ID.
 
@@ -44,7 +45,7 @@ For example, add the scope and run IDs to this decision body and substitute the 
   "selected_alternative_id": "pending",
   "alternatives": [
     {"id": "pending", "label": "Track pending rows in memory", "disposition": "selected"},
-    {"id": "rollback", "label": "Run import and roll back", "disposition": "discarded",
+    {"id": "rollback", "label": "Run import and roll back", "disposition": "discarded", "retrospective": false,
      "reason": "This would still acquire a write lock."}
   ]
 }

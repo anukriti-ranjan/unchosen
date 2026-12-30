@@ -52,7 +52,7 @@ def setup(url):
         )""")
         version = db.raw.execute("SELECT schema_version FROM tracker_revision").fetchone()
         current = version["schema_version"] if version else 0
-        if current not in (0, 7, 8, 9, 10):
+        if current not in (0, 7, 8, 9, 10, 11):
             raise RuntimeError("Unsupported PostgreSQL schema version")
         migrations = Path(__file__).with_name("migrations")
         if not current:
@@ -68,8 +68,10 @@ def setup(url):
             for statement in schema.split(";"):
                 if statement.strip():
                     db.raw.execute(statement)
-        if current < 10:
-            for statement in (migrations / "010.sql").read_text().split(";"):
+        for revision in (10, 11):
+            if current >= revision:
+                continue
+            for statement in (migrations / f"{revision:03}.sql").read_text().split(";"):
                 if statement.strip():
                     db.raw.execute(statement)
-            db.raw.execute("UPDATE tracker_revision SET schema_version=10")
+            db.raw.execute("UPDATE tracker_revision SET schema_version=%s", (revision,))

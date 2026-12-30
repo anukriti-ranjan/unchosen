@@ -188,13 +188,20 @@ function renderList(view) {
   }
 }
 
+function optionTiming(option) {
+  if (option.retrospective === true) return 'Retrospective'
+  if (option.retrospective === false) return 'Agent reports considering it at the time'
+  return 'Timing unknown'
+}
+
 function options(record, superseded = false) {
   return `<div class="options">${record.alternatives.map(option => {
     const selected = option.disposition === 'selected'
     const label = selected && superseded ? 'Superseded' : option.disposition
     return `<div class="option ${selected && !superseded ? 'chosen' : ''}">
-      <small>${label}${option.retrospective ? ' · Retrospective' : ''}</small>
+      <small>${label}</small>
       <strong>${esc(option.label)}</strong>
+      ${selected ? '' : '<small>' + optionTiming(option) + '</small>'}
       ${option.description ? '<p>' + esc(option.description) + '</p>' : ''}
       ${option.trade_offs ? '<p><b>Trade-offs</b> ' + esc(option.trade_offs) + '</p>' : ''}
       ${option.reason ? '<p>' + esc(option.reason) + '</p>' : ''}
@@ -249,9 +256,9 @@ function graphBranch(record, nodes) {
     ${plan && single ? '' : `<div class="branch-options ${ordered.length === 1 ? 'single' : ''}">
       ${ordered.map(option => `<div class="path ${option.disposition}">
         <button class="graph-node" data-record="${record.id}" data-option="${record.alternatives.indexOf(option)}">
-          <small>${option.disposition === 'selected' ? '✓ ' : option.disposition === 'discarded' ? '× ' : ''}${option.disposition}
-            ${option.retrospective ? ' · Retrospective' : ''}</small>
+          <small>${option.disposition === 'selected' ? '✓ ' : option.disposition === 'discarded' ? '× ' : ''}${option.disposition}</small>
           <strong>${esc(option.label)}</strong>
+          ${option.disposition === 'selected' ? '' : '<span>' + optionTiming(option) + '</span>'}
           ${[option.description, option.trade_offs, option.reason].filter(Boolean).map(v => '<span>'+esc(v)+'</span>').join('')}
           ${Object.entries(option.dimensions || {}).map(([k,v]) => '<span>'+esc(k)+' · '+esc(v)+'</span>').join('')}
         </button></div>`).join('')}</div>`}
@@ -273,6 +280,7 @@ function inspector(record, index) {
     <small>${decision ? 'Decision #' + record.id : 'Plan ' + record.revision}</small>
     <h3>${esc(record.title || record.selected)}</h3>
     ${option && (decision || record.alternatives.length > 1) ? `${badge(option.disposition)} <h3>${esc(option.label)}</h3>
+      ${option.disposition === 'selected' ? '' : '<small>' + optionTiming(option) + '</small>'}
       ${[option.description,option.trade_offs,option.reason].filter(Boolean).map(v => '<p>'+esc(v)+'</p>').join('')}
       ${Object.entries(option.dimensions || {}).map(([key,value]) => '<p>'+esc(key)+' · '+esc(value)+'</p>').join('')}` : ''}
     <h3>Rationale</h3><p>${esc(record.rationale)}</p>
@@ -312,7 +320,8 @@ function executionGraph(nodes, visible) {
             <div class="step-options">${record.alternatives.map((option,i) =>
               !showDiscarded && option.disposition === 'discarded' ? '' :
               `<button class="step-option ${option.disposition}" data-record="${record.id}" data-option="${i}">
-                <small>${option.disposition}</small><strong>${esc(option.label)}</strong></button>`).join('')}</div>
+                <small>${option.disposition}</small><strong>${esc(option.label)}</strong>
+                ${option.disposition === 'selected' ? '' : '<small>' + optionTiming(option) + '</small>'}</button>`).join('')}</div>
           </div></div>`
       }).join('') || '<p>No visible choices in this run.</p>'}
     </section>`
@@ -390,7 +399,8 @@ function compare(id) {
   function draw() {
     const pair = selects.map(select => choices[Number(select.value)])
     const dimensions = new Set(pair.reduce((keys,a) => keys.concat(Object.keys(a.dimensions || {})), []))
-    const rows = [...dimensions].map(name => [name, ...pair.map(a => a.dimensions && a.dimensions[name])])
+    const rows = [['Timing', ...pair.map(optionTiming)]]
+    for (const name of dimensions) rows.push([name, ...pair.map(a => a.dimensions && a.dimensions[name])])
     for (const [name, field] of [['Description','description'], ['Trade-offs','trade_offs'], ['Reason','reason']]) {
       if (pair.some(a => a[field])) rows.push([name, ...pair.map(a => a[field])])
     }

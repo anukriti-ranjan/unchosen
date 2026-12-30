@@ -63,16 +63,20 @@ def save_event(db, issue, run, kind, actor, created, body, event_id=None):
         if "selected" in body:
             options = [{"label": body["selected"], "disposition": "selected"}, *options]
         for index, option in enumerate(options):
+            timing = option.get("retrospective")
             values = (
                 event, option.get("id", str(index)), option["label"], option.get("description"),
                 option.get("trade_offs"), option.get("disposition", "discarded"),
-                option.get("reason"), int(option.get("retrospective", False)))
+                option.get("reason"))
             if event_id is not None:
-                db.execute("INSERT INTO alternatives VALUES (?,?,?,?,?,?,?,?)", values)
+                db.execute("INSERT INTO alternatives VALUES (?,?,?,?,?,?,?,?)", (*values, int(bool(timing))))
             else:
                 dimensions = option.get("dimensions")
-                db.execute("INSERT INTO alternatives VALUES (?,?,?,?,?,?,?,?,?,?)",
-                           (*values, index, json.dumps(dimensions) if dimensions else None))
+                db.execute("""INSERT INTO alternatives
+                    (record,id,label,description,trade_offs,disposition,reason,position,dimensions,retrospective)
+                    VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                           (*values, index, json.dumps(dimensions) if dimensions else None,
+                            None if timing is None else int(timing)))
     return event
 
 
@@ -95,9 +99,9 @@ def setup():
         db.execute("PRAGMA foreign_keys = OFF")
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version == 10:
+        if version == 11:
             return
-        if version not in range(10):
+        if version not in range(11):
             raise RuntimeError(f"Unsupported database version {version}")
         if version == 0:
             migrate(db, 1)
@@ -125,7 +129,9 @@ def setup():
             migrate(db, 8)
         if version < 9:
             migrate(db, 9)
-        migrate(db, 10)
+        if version < 10:
+            migrate(db, 10)
+        migrate(db, 11)
         if db.execute("PRAGMA foreign_key_check").fetchone():
             raise RuntimeError("Migration produced invalid references")
 
@@ -168,9 +174,13 @@ def history(db, issue, record_id=None):
         option.pop("position")
         option["dimensions"] = json.loads(option["dimensions"] or "{}")
         record = records[option.pop("record")]
-        option["retrospective"] = bool(option["retrospective"])
+        option["retrospective"] = retrospective_flag(option["retrospective"])
         record["alternatives"].append(option)
         if option["disposition"] == "selected":
             record["selected"] = option["label"]
             record["selected_alternative_id"] = option["id"]
     return list(records.values())
+
+
+def retrospective_flag(value):
+    return None if value is None else bool(value)

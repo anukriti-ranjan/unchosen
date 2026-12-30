@@ -19,13 +19,13 @@ def export_data(path):
         db.execute("BEGIN")
         tables = {table: [dict(row) for row in db.execute(f"SELECT * FROM {table}")] for table in TABLES}
     with open(path, "x", opener=lambda name, flags: os.open(name, flags, 0o600)) as output:
-        json.dump({"schema": 10, "tables": tables}, output)
+        json.dump({"schema": 11, "tables": tables}, output)
 
 
 def import_data(path):
     data = Path(path).read_text()
     snapshot = json.loads(data)
-    if snapshot.get("schema") not in (9, 10) or set(snapshot.get("tables", {})) != set(TABLES):
+    if snapshot.get("schema") not in (9, 10, 11) or set(snapshot.get("tables", {})) != set(TABLES):
         raise ValueError("Invalid transfer format")
     with closing(database.connect()) as db, db:
         db.execute("BEGIN IMMEDIATE")
@@ -45,6 +45,8 @@ def import_data(path):
             for row in rows:
                 if snapshot["schema"] == 9 and table in ("alternatives", "evidence"):
                     row["dimensions" if table == "alternatives" else "details"] = None
+                if snapshot["schema"] < 11 and table == "alternatives" and row["retrospective"] == 0:
+                    row["retrospective"] = None
                 if set(row) != set(columns):
                     raise ValueError(f"Invalid columns for {table}")
                 db.execute(f"INSERT INTO {table} ({fields}) VALUES ({values})", tuple(row[field] for field in columns))

@@ -32,6 +32,8 @@ class Storage(unittest.TestCase):
         scope = dict(issue=issue, run=run)
         plan = execute("record_plan", dict(scope, selected="A", rationale="Test", previous=None), actor)["id"]
         choice = execute("record_decision", dict(scope, plan=plan, title="Design", selected="B",
+                                                  alternatives=[dict(label="C", retrospective=False),
+                                                                dict(label="D", retrospective=True)],
                                                   rationale="Test", review_required=True), actor)["id"]
         execute("review", dict(issue=issue, decision=choice, verdict="Approved", reason="Verified"), "Reviewer", True)
         execute("release_issue", dict(scope, follow_up="Check the result"), actor)
@@ -42,6 +44,7 @@ class Storage(unittest.TestCase):
         self.assertEqual(state["status"], "Done")
         self.assertEqual([run["attempt"] for run in state["runs"]], [1, 2])
         self.assertEqual(state["records"][2]["verdict"], "Approved")
+        self.assertEqual([a["retrospective"] for a in state["records"][1]["alternatives"]], [None, False, True])
         return state
 
     def test_sqlite_backup_restore(self):

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "unchosen",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Record why a coding agent chose one approach over another. Keep decisions in your repository or use Unchosen to review them live and hand work to another agent.",
   "author": {
     "name": "Anukriti Ranjan"

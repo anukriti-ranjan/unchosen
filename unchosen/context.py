@@ -1,5 +1,7 @@
 """Small, resumable issue summaries with references to the full records."""
 
+from .database import retrospective_flag
+
 
 def handoff(db, item):
     issue = item["id"]
@@ -38,7 +40,7 @@ def handoff(db, item):
             FROM alternatives WHERE record=? AND disposition<>'selected'
             ORDER BY CASE WHEN disposition='discarded' THEN 0 ELSE 1 END, position LIMIT 2
         """, (decision["id"],))
-        decision["alternatives"] = [dict(row, retrospective=bool(row["retrospective"])) for row in options]
+        decision["alternatives"] = [dict(row, retrospective=retrospective_flag(row["retrospective"])) for row in options]
     evidence = db.execute("""
         SELECT v.id, v.decision, substr(v.summary,1,250) AS summary
         FROM evidence v JOIN events e ON e.id=v.id WHERE e.issue=? ORDER BY v.id DESC LIMIT 3
